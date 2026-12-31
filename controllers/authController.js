@@ -13,14 +13,18 @@ function signToken(adminId) {
   });
 }
 
-function getCookieOptions() {
-  const isProd = process.env.NODE_ENV === 'production';
-  return {
+function getCookieOptions({ includeMaxAge = true } = {}) {
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const options = {
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? 'none' : 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: '/',
   };
+  if (includeMaxAge) {
+    options.maxAge = 7 * 24 * 60 * 60 * 1000;
+  }
+  return options;
 }
 
 async function login(req, res, next) {
@@ -59,7 +63,7 @@ async function login(req, res, next) {
 }
 
 function logout(_req, res) {
-  res.clearCookie('adolf_admin_token', getCookieOptions());
+  res.clearCookie('adolf_admin_token', getCookieOptions({ includeMaxAge: false }));
   return res.json({ message: 'Logged out successfully.' });
 }
 

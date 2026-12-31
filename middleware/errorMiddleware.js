@@ -26,6 +26,11 @@ function errorHandler(err, _req, res, _next) {
       .join(', ');
   }
 
+  if (err.name === 'CastError') {
+    statusCode = 400;
+    message = `Invalid ${err.path || 'ID'} format.`;
+  }
+
   if (err.code === 11000) {
     statusCode = 409;
     const duplicateKey = Object.keys(err.keyPattern || {})[0] || 'field';
@@ -34,7 +39,7 @@ function errorHandler(err, _req, res, _next) {
 
   res.status(statusCode).json({
     message,
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+    ...(process.env.NODE_ENV === 'development' && !process.env.VERCEL && { stack: err.stack }),
   });
 }
 
