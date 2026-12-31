@@ -27,8 +27,14 @@ function ensureSrvDnsFallback(uri) {
  * Vercel serverless invocations to prevent exhausting MongoDB Atlas pools.
  */
 async function connectDB() {
-  if (cached.conn) {
+  if (cached.conn && mongoose.connection.readyState === 1) {
     return cached.conn;
+  }
+
+  // Clear stale connection reference if MongoDB dropped the socket between invocations
+  if (mongoose.connection.readyState !== 1 && mongoose.connection.readyState !== 2) {
+    cached.conn = null;
+    cached.promise = null;
   }
 
   const uri = process.env.MONGO_URI;
@@ -52,6 +58,7 @@ async function connectDB() {
     cached.conn = await cached.promise;
   } catch (err) {
     cached.promise = null;
+    cached.conn = null;
     throw err;
   }
 
